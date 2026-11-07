@@ -1,0 +1,15 @@
+# environments
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# data and heavy artifacts (see data/README.md)
+data/*
+!data/README.md
+artifacts/
+*.pt
+*.pkl
+*.npy
+*.kv
+*.safetensors
