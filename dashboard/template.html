@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collision and Review Analytics</title>
+<style>
+:root{
+  --bg:#eef2f7; --card:#ffffff; --line:#e3e8ef; --grid:#edf1f6;
+  --ink:#0f172a; --ink2:#475569; --ink3:#8a96a8;
+  --blue:#2a78d6; --orange:#eb6834; --aqua:#1baf7a; --violet:#6250d6; --red:#d03b3b;
+  --navy:#0b1f3a; --acc:#2a78d6; --acc-soft:#e6f0fc;
+  --sh:0 1px 2px rgba(15,23,42,.05),0 8px 24px -12px rgba(15,23,42,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:14px;line-height:1.5}
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:50;overflow:hidden;color:#fff;padding:26px 36px 0;box-shadow:0 6px 18px -10px rgba(7,22,41,.6);
+  background:radial-gradient(900px 380px at 88% -60px,rgba(57,135,229,.55),transparent 60%),radial-gradient(700px 300px at 10% 130%,rgba(235,104,52,.28),transparent 60%),linear-gradient(135deg,#071629 0%,#0d2a4f 55%,#123d72 100%)}
+header::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(180deg,#000 0%,transparent 85%);pointer-events:none}
+.hrow{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.sup{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#9ec5f4;font-weight:600}
+h1{margin:6px 0 4px;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+h1 span{background:linear-gradient(90deg,#9ec5f4,#ffb38f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hsub{color:#b9c8dc;font-size:13.5px}
+.timer{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 10px 8px 14px;backdrop-filter:blur(6px)}
+.timer .t{font-variant-numeric:tabular-nums;font-size:22px;font-weight:650;min-width:66px}
+.timer .tl{font-size:11px;color:#9fb3cc;line-height:1.2}
+.timer button{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;background:#fff;color:var(--navy)}
+.timer button.ghost{background:transparent;color:#cfe0f5;border:1px solid rgba(255,255,255,.2)}
+/* timeline nav */
+.tline{position:relative;z-index:1;display:flex;gap:6px;margin-top:20px}
+.seg-t{position:relative;border:0;cursor:pointer;text-align:left;font:inherit;color:#c6d4e6;background:rgba(255,255,255,.06);border-radius:12px 12px 0 0;padding:10px 12px 12px;min-width:0;transition:background .2s,color .2s}
+.seg-t:hover{background:rgba(255,255,255,.12);color:#fff}
+.seg-t .nm{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg-t .mn{display:block;font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg-t::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:12px 12px 0 0;background:var(--c)}
+.seg-t .fill{position:absolute;left:0;top:0;height:3px;background:#fff;width:0;border-radius:12px 0 0 0;transition:width .5s}
+.seg-t.on{background:var(--bg);color:var(--ink)}
+.seg-t.on .mn{color:var(--ink2);opacity:1}
+.seg-t.now .nm::after{content:" ●";color:#ff8a5c;font-size:10px}
+/* ---------- layout ---------- */
+main{max-width:1340px;margin:0 auto;padding:24px 26px 30px}
+section.tab{display:none} section.tab.on{display:block;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.shead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.shead h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+.shead h2 .dot{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--acc);margin-right:10px;vertical-align:1px}
+.shead p{margin:4px 0 0;color:var(--ink2);max-width:860px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--ink2);box-shadow:var(--sh);white-space:nowrap}
+.pill b{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:14px;margin-bottom:16px}
+.kpi{position:relative;overflow:hidden;background:var(--card);border-radius:16px;padding:16px 18px 14px;box-shadow:var(--sh);border:1px solid rgba(226,232,240,.8)}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc,var(--acc))}
+.kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--kc,var(--acc));opacity:.07}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+.kpi .v small{font-size:15px;color:var(--ink3);font-weight:600}
+.kpi .l{color:var(--ink);font-size:12.8px;font-weight:600;margin-top:6px}
+.kpi .s{color:var(--ink3);font-size:11.8px;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.card{background:var(--card);border-radius:16px;padding:18px 20px 14px;grid-column:span 6;min-width:0;box-shadow:var(--sh);border:1px solid rgba(226,232,240,.8);transition:transform .2s,box-shadow .2s}
+.card:hover{box-shadow:0 1px 2px rgba(15,23,42,.06),0 14px 32px -14px rgba(15,23,42,.28)}
+.w12{grid-column:span 12}.w8{grid-column:span 8}.w4{grid-column:span 4}.w7{grid-column:span 7}.w5{grid-column:span 5}.w3{grid-column:span 3}.w9{grid-column:span 9}
+.card h3{margin:0;font-size:15.5px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-block;background:var(--acc-soft);color:var(--acc);font-size:11px;font-weight:700;border-radius:7px;padding:2px 8px;letter-spacing:.02em}
+.card .q{color:var(--ink2);font-size:12.8px;margin:4px 0 10px}
+.take{margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,var(--acc-soft),rgba(255,255,255,0));color:var(--ink2);font-size:12.8px;border-left:3px solid var(--acc)}
+.take b{color:var(--ink)}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:2px 0 8px;font-size:12.5px;color:var(--ink2)}
+.seg{display:inline-flex;background:#f1f4f8;border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;font:inherit;font-size:12.3px;padding:5px 11px;cursor:pointer;color:var(--ink2);border-radius:8px;transition:all .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.15)}
+select,input[type=text]{font:inherit;font-size:12.5px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=range]{accent-color:var(--acc);width:160px;vertical-align:middle}
+label.chk{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.plot{width:100%;height:330px}.plot.tall{height:430px}.plot.short{height:250px}.plot.mini{height:210px}
+table{border-collapse:collapse;width:100%;font-size:12.8px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{color:var(--ink3);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+tr:hover td{background:#f8fafc}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:650}
+.b-neg{background:#fde8e8;color:#b42318}
+.b-a{background:#e6f0fc;color:#1c5cab}.b-b{background:#fdeee7;color:#b4441a}
+/* steps */
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps::before{content:"";position:absolute;left:13px;top:12px;bottom:12px;width:2px;background:linear-gradient(var(--acc),#cfe0f5)}
+.steps li{position:relative;padding:7px 0 7px 40px;font-size:12.8px;color:var(--ink2)}
+.steps li i{position:absolute;left:0;top:6px;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--acc);color:var(--acc);font-style:normal;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.steps li.fin i{background:var(--acc);color:#fff}
+.steps li b{color:var(--ink)}
+/* flow */
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.flow .box{flex:1 1 140px;border-radius:14px;padding:12px 14px;background:#f6f8fb;border:1px solid var(--line);font-size:12.5px;color:var(--ink2);position:relative}
+.flow .box b{display:block;color:var(--ink);font-size:13.2px;margin-bottom:3px}
+.flow .box .ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;background:var(--bc,var(--acc));color:#fff}
+.flow .arr{align-self:center;color:var(--ink3);flex:0 0 auto}
+.flow .box.hl{background:linear-gradient(135deg,var(--acc),#174e91);color:#dbe8f8;border:0}
+.flow .box.hl b{color:#fff}
+.flow .box.hl .ic{background:rgba(255,255,255,.18)}
+.stack{display:flex;flex-direction:column;gap:8px;flex:1 1 180px}
+.stack .box{flex:1}
+/* story */
+.story{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sc{border-radius:18px;padding:22px 24px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--sh)}
+.sc.dashcam{background:radial-gradient(400px 200px at 100% 0,rgba(255,255,255,.18),transparent 60%),linear-gradient(135deg,#b4441a,#eb6834)}
+.sc.warranty{background:radial-gradient(400px 200px at 100% 0,rgba(255,255,255,.18),transparent 60%),linear-gradient(135deg,#123d72,#2a78d6)}
+.sc .k{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:600}
+.sc h3{margin:6px 0 4px;font-size:21px;font-weight:700}
+.sc p{margin:0 0 14px;opacity:.92;font-size:13.5px}
+.sc ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.sc li{background:rgba(255,255,255,.13);border-radius:10px;padding:8px 12px;font-size:13px}
+.sc .big{display:flex;gap:22px;margin-top:16px;flex-wrap:wrap}
+.sc .big div{font-size:26px;font-weight:700;line-height:1.1}
+.sc .big span{display:block;font-size:11.5px;font-weight:500;opacity:.85}
+/* horizon svg + token bar */
+.tok{display:flex;height:42px;border-radius:10px;overflow:hidden;font-size:11.5px;font-weight:600;color:#fff;margin:6px 0 4px}
+.tok div{display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 6px}
+.formula{font-family:Cambria,"Times New Roman",serif;font-size:19px;text-align:center;padding:14px;border-radius:12px;background:#f6f5ff;color:#2d2470;margin:8px 0}
+.live{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 6px}
+.live span{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--ink2)}
+.live b{color:var(--ink);font-size:15px;margin-right:3px}
+.legend-inline{display:inline-flex;align-items:center;gap:6px;margin-right:12px;font-size:12px;color:var(--ink2)}
+.legend-inline i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.note{font-size:11.8px;color:var(--ink3);margin-top:6px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs .col{border-radius:14px;padding:14px;border:1px solid var(--line);background:#fbfcfe}
+.vs .col h4{margin:0 0 8px;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.vs .col h4 i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.vs dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px}
+.vs dt{color:var(--ink3)} .vs dd{margin:0;color:var(--ink)}
+.glance{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.gl{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:var(--sh);border:1px solid rgba(226,232,240,.8);cursor:pointer;transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden}
+.gl:hover{transform:translateY(-3px);box-shadow:0 18px 34px -16px rgba(15,23,42,.35)}
+.gl::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--gc)}
+.gl .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+.gl .v{font-size:30px;font-weight:700;margin:6px 0 2px;color:var(--gc);font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+.gl p{margin:0;font-size:12.8px;color:var(--ink2)}
+.gl .go{position:absolute;right:14px;bottom:12px;color:var(--ink3);font-size:12px}
+@media (max-width:980px){.glance{grid-template-columns:1fr 1fr}}
+footer{color:var(--ink3);font-size:12px;text-align:center;padding:4px 0 28px}
+@media (max-width:980px){.card,.w3,.w4,.w5,.w7,.w8,.w9{grid-column:span 12}.story,.vs{grid-template-columns:1fr}header{padding:18px 16px 0}main{padding:16px}.tline{overflow-x:auto}.seg-t{flex:0 0 auto!important;min-width:120px}}
+.nav{position:relative;z-index:1;display:flex;gap:6px;margin-top:20px;overflow-x:auto}
+.status{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:12px 14px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div>
+      <div class="sup">Applied machine learning · video + NLP</div>
+      <h1>Collision Anticipation <span>&amp;</span> Amazon Review Analytics</h1>
+      <div class="hsub">Predicting dashcam collisions before they happen, and reading 830k product reviews · interactive results</div>
+    </div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+</header>
+<main>
+<!-- ================= OVERVIEW ================= -->
+<section class="tab" id="ov" style="--acc:#2a78d6;--acc-soft:#e6f0fc">
+  <div class="shead"><div><h2><span class="dot"></span>Two projects, one question</h2><p>How much does the way we present evidence to a model (which frames, which part of a review, which context) decide the result? Each tab shows the data, the decisions and held-out results.</p></div></div>
+  <div class="story">
+    <div class="sc dashcam"><div class="k">Dashcam video · collision anticipation</div><h3>Will this car crash in the next 1.5 seconds?</h3>
+      <p>1,500 labelled Nexar dashcam videos. Predict the collision probability from a clip that ends 0.5, 1.0 or 1.5 s before the event.</p>
+      <ul><li>Clips cut relative to the event time, split by video</li><li>Kinetics-pretrained MViT-V2-S fine-tuned on 16-frame clips</li><li>Scored with the competition metric (mAP over three horizons)</li></ul>
+      <div class="big" id="ov_p1"></div></div>
+    <div class="sc warranty"><div class="k">Amazon reviews · review analytics</div><h3>What do 830k reviews say, and what will a review rate?</h3>
+      <p>Electronics reviews with 1–5 stars: exploration, a warranty-aspect analysis with embeddings, and a rating model.</p>
+      <ul><li>Ratings, language, reviewers, length, products and brands</li><li>Warranty mentions found with corpus Word2Vec, typos and context rules</li><li>DeBERTa-v3 (large + base), RoBERTa and TF-IDF stacked with reviewer history</li></ul>
+      <div class="big"><div data-n="830390">0<span>reviews analysed</span></div><div data-n="18637">0<span>warranty reviews</span></div><div id="ov_p2acc">0<span>expected test accuracy</span></div></div></div>
+  </div>
+</section>
+<!-- ================= DASHCAM ================= -->
+<section class="tab" id="dashcam" style="--acc:#eb6834;--acc-soft:#fdeee7">
+  <div class="shead"><div><h2><span class="dot"></span>Collision anticipation from dashcam video</h2><p>A clip that ends before the event goes in; the probability of an imminent collision comes out. Training clips end a random 0.25–2.0 s before the event; test clips end exactly 0.5, 1.0 or 1.5 s before it.</p></div></div>
+  <div class="kpis" id="dashcam_kpis"></div>
+  <div class="grid">
+    <div class="card w7"><h3><span class="tag">Result</span>Average precision by warning horizon</h3>
+      <div class="q">Official test set (public and private halves), positives at each horizon against all negatives</div>
+      <div id="dashcam_ap" class="plot"></div><div class="take" id="dashcam_take"></div></div>
+    <div class="card w5"><h3><span class="tag">Training</span>Validation mAP per epoch</h3>
+      <div class="q">80/20 split by video; validation clips mimic the test horizons</div>
+      <div id="dashcam_ep" class="plot"></div></div>
+    <div class="card w12"><h3><span class="tag">Method</span>Pipeline</h3>
+      <div class="flow" style="margin-top:10px">
+        <div class="box"><b>Frame cache</b>10 fps, 224 px, JPEG; last 7 s before the event (positives), three 7 s windows (negatives)</div>
+        <div class="box"><b>Clip</b>16 frames at 5 fps = 3.2 s, ending 0.25–2.0 s before the event; crop, flip, brightness jitter</div>
+        <div class="box hl"><b>MViT-V2-S</b>Kinetics-400 pretrained video transformer, fully fine-tuned, bf16, one-cycle LR</div>
+        <div class="box"><b>Test-time</b>mean of 2 clip ends × horizontal flip</div>
+      </div></div>
+  </div>
+</section>
+<!-- ================= EDA ================= -->
+<section class="tab" id="eda" style="--acc:#2a78d6;--acc-soft:#e6f0fc">
+  <div class="shead"><div><h2><span class="dot"></span>Exploring 830k Amazon reviews</h2><p>Duplicates removed (same reviewer, product and text), titles and brands joined, HTML decoded, vote counts parsed.</p></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="v" data-n="838944">0</div><div class="l">original labeled reviews</div><div class="s" data-k="dups"></div></div>
+    <div class="kpi"><div class="v" data-n="830390">0</div><div class="l">reviews after cleaning</div><div class="s" data-k="ent"></div></div>
+    <div class="kpi" style="--kc:#eb6834"><div class="v" data-n="55.0" data-d="1" data-s="%">0</div><div class="l">five-star reviews</div><div class="s">"always 5" is already 55% accurate</div></div>
+    <div class="kpi" style="--kc:#1baf7a"><div class="v" data-n="409">0</div><div class="l">median length (characters)</div><div class="s">95th percentile ~1,700</div></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3><span class="tag">Ratings</span>Rating distribution</h3>
+      <div class="q">How are ratings distributed, and is the test set distributed the same way?</div>
+      <div class="ctl"><span class="seg" id="ratings_mode"><button class="on" data-v="share">Share %</button><button data-v="count">Count</button></span>
+        <label class="chk"><input type="checkbox" id="ratings_test" checked> estimated test distribution</label></div>
+      <div id="ratings" class="plot"></div>
+      <div class="take">Train is skewed to 5 stars, but the test set looks close to <b>20% per rating</b>. So we use a <b>prior correction</b> and judge models on balanced data.</div>
+    </div>
+    <div class="card">
+      <h3><span class="tag">Language</span>Words of each sentiment</h3>
+      <div class="q">1–2 = negative · 3 = neutral · 4–5 = positive</div>
+      <div class="ctl"><span class="seg" id="words_s"><button data-v="positive">Positive</button><button data-v="neutral">Neutral</button><button class="on" data-v="negative">Negative</button></span>
+        <span class="seg" id="words_m"><button class="on" data-v="distinct">Distinctive</button><button data-v="frequent">Most frequent</button></span></div>
+      <div id="words" class="plot"></div>
+      <div class="take" id="words_take"></div>
+    </div>
+    <div class="card w4">
+      <h3><span class="tag">Reviewers</span>Most helpful reviewers</h3>
+      <div class="ctl"><span class="seg" id="reviewers_n"><button class="on" data-v="10">Top 10</button><button data-v="25">Top 25</button></span></div>
+      <div id="reviewers" class="plot tall"></div>
+      <div class="take" id="reviewers_take"></div>
+    </div>
+    <div class="card w8">
+      <h3><span class="tag">Length</span>Review length</h3>
+      <div class="ctl">Rating <span class="seg" id="lengths_r"><button class="on" data-v="all">All</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></span>
+        <span class="seg" id="lengths_y"><button class="on" data-v="log">Log</button><button data-v="linear">Linear</button></span></div>
+      <div id="lengths" class="plot tall"></div>
+      <div class="take" id="lengths_take"></div>
+    </div>
+    <div class="card">
+      <h3><span class="tag">Products</span>Products with the most five-star reviews</h3>
+      <div class="q">Light bar = all reviews, dark = five-star · hover for the full title</div>
+      <div class="ctl"><span class="seg" id="products_n"><button class="on" data-v="10">Top 10</button><button data-v="20">Top 20</button></span></div>
+      <div id="products" class="plot tall"></div>
+      <div class="take" id="products_take"></div>
+    </div>
+    <div class="card">
+      <h3><span class="tag">Brands</span>Mean rating of the most-reviewed brands</h3>
+      <div class="q">Brand names case-normalised first</div>
+      <div class="ctl"><span class="seg" id="brands_n"><button class="on" data-v="10">Top 10</button><button data-v="20">Top 20</button><button data-v="30">Top 30</button></span> by number of reviews</div>
+      <div id="brands" class="plot tall"></div>
+      <div class="take">Anker (4.24) and AmazonBasics (4.20) lead; NETGEAR is lowest of the top 10. The dashed line is the mean of all reviews (4.02).</div>
+    </div>
+    <div class="card w12">
+      <h3><span class="tag">More</span>Votes, time, verification and summaries</h3>
+      <div class="ctl"><span class="seg" id="extras_v"><button class="on" data-v="votes">Helpful votes by rating</button><button data-v="month">Rating over time</button><button data-v="ver">Verified purchase</button><button data-v="sum">Common summaries</button></span></div>
+      <div id="extras" class="plot"></div>
+      <div class="take" id="extras_take"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WARRANTY ================= -->
+<section class="tab" id="war" style="--acc:#1c5cab;--acc-soft:#e6f0fc">
+  <div class="shead"><div><h2><span class="dot"></span>Warranty experience per product</h2><p>"warranty" is 4.2× more frequent in negative reviews. So: find every warranty review, including synonyms and typos, and compare each product's warranty rating with its overall rating.</p></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="v" data-n="18637">0</div><div class="l">warranty reviews</div><div class="s">2.2% of all reviews</div></div>
+    <div class="kpi" style="--kc:#1baf7a"><div class="v" data-n="98" data-s="%">0</div><div class="l">precision</div><div class="s">49 of 50 checked by hand</div></div>
+    <div class="kpi" style="--kc:#eb6834"><div class="v" data-n="3.08" data-d="2">0 <small>vs 4.02</small></div><div class="l">mean rating</div><div class="s">warranty reviews vs all reviews</div></div>
+    <div class="kpi" style="--kc:#d03b3b"><div class="v" data-n="82" data-s="%">0</div><div class="l">products below the line</div><div class="s">of 625 with 5+ warranty reviews</div></div>
+    <div class="kpi" style="--kc:#d03b3b"><div class="v">−0.83</div><div class="l">mean rating gap</div><div class="s">warranty minus overall, per product</div></div>
+  </div>
+  <div class="grid">
+    <div class="card w5">
+      <h3><span class="tag">Method</span>Vocabulary from the review domain</h3>
+      <ol class="steps">
+        <li><i>1</i><b>Exact words</b> "warranty" / "guarantee": 17,238 reviews</li>
+        <li><i>2</i><b>Word2Vec trained on the reviews</b>: typos (warrenty, warrantee, waranty) and warranty companies (squaretrade, asurion)</li>
+        <li><i>3</i><b>GloVe comparison</b>: no typos, generic neighbours → corpus model kept</li>
+        <li><i>4</i><b>difflib</b>: rare misspellings; ambiguous warrant / warranted / guaranteed left out</li>
+        <li><i>5</i><b>Drop "guarantee" used as a verb</b>: 974 reviews (hand check: 1 of 50 was real)</li>
+        <li class="fin"><i>6</i><b>Add "rma"</b> after manual inspection: +1,380 reviews, 85% precision → <b>18,637</b></li>
+      </ol>
+    </div>
+    <div class="card w7">
+      <h3><span class="tag">Result</span>Warranty reviews at each step</h3>
+      <div id="w_steps" class="plot"></div>
+      <div class="take">Synonyms and typos added 900 reviews while the verb filter removed 881 false hits: same size, cleaner set. Estimated recall ≈ 60% → <b>≈ 65%</b> with "rma".</div>
+    </div>
+    <div class="card w12">
+      <h3><span class="tag">Explore</span>Warranty rating vs overall rating, per product</h3>
+      <div class="q">Each bubble is a product, sized by its number of warranty reviews. Below the dashed line = its warranty reviews are worse than the product overall.</div>
+      <div class="ctl">Min. warranty reviews <input type="range" id="w_min" min="3" max="40" value="5"> <b id="w_min_v">5</b>
+        &nbsp; Brand <select id="w_brand"><option value="">all brands</option></select>
+        &nbsp; <input type="text" id="w_q" placeholder="search product title…" size="24"></div>
+      <div class="live" id="w_live"></div>
+      <div id="w_sc" class="plot tall"></div>
+    </div>
+    <div class="card w7">
+      <h3><span class="tag">Explore</span>Biggest warranty gaps in the current filter</h3>
+      <div id="w_tab"></div>
+    </div>
+    <div class="card w5">
+      <h3><span class="tag">Explore</span>Warranty gap by brand</h3>
+      <div class="q">Brands with the most warranty reviews · <span class="legend-inline"><i style="background:#a8a6a0"></i>all reviews</span><span class="legend-inline"><i style="background:#eb6834"></i>warranty reviews</span></div>
+      <div id="w_br" class="plot tall"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RATING MODEL ================= -->
+<section class="tab" id="fm" style="--acc:#14946a;--acc-soft:#e3f6ee">
+  <div class="shead"><div><h2><span class="dot"></span>Predicting the 1–5 star rating</h2><p>The test set is estimated to be close to 20% per rating (training is 55% five-star), so models are judged by balanced accuracy on 100,000 held-out reviews, which is the expected accuracy on such a test set.</p></div></div>
+  <div class="kpis" id="fm_kpis"></div>
+  <div class="grid">
+    <div class="card w12"><h3><span class="tag">Pipeline</span>Four text models, history features, a stacker and a prior correction</h3>
+      <div class="flow" style="margin-top:10px">
+        <div class="stack">
+          <div class="box"><b>DeBERTa-v3-large / -base</b>fine-tuned on 240k / 373k reviews; summary + head/tail of the text (256 tokens)</div>
+          <div class="box"><b>RoBERTa-base</b>same data, different tokenizer and pre-training</div>
+          <div class="box"><b>TF-IDF + logistic regression</b>1–2 grams on 730k reviews</div>
+        </div>
+        <svg class="arr" width="34" height="24" viewBox="0 0 34 24"><path d="M2 12h26m-8-8 8 8-8 8" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="box hl" style="flex:1 1 220px"><b>XGBoost stacker</b>model probabilities + reviewer and product history (leave-one-out) + metadata, trained on 100k held-out reviews</div>
+        <svg class="arr" width="34" height="24" viewBox="0 0 34 24"><path d="M2 12h26m-8-8 8 8-8 8" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="box" style="flex:1 1 180px"><b>Balanced-test weights</b>per-class multipliers tuned for mean recall (BBSE: test ≈ uniform)</div>
+        <svg class="arr" width="34" height="24" viewBox="0 0 34 24"><path d="M2 12h26m-8-8 8 8-8 8" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="box" style="flex:1 1 160px"><b>Duplicate lookup</b>6.3% of test texts already labelled in training (99.6% agreement)</div>
+      </div></div>
+    <div class="card w7"><h3><span class="tag">Results</span>Every stage on 100k held-out reviews</h3>
+      <div class="q"><span class="legend-inline"><i style="background:#c3cad5"></i>argmax</span><span class="legend-inline"><i style="background:#14946a"></i>with balanced-test correction</span></div>
+      <div id="fm_res" class="plot tall"></div></div>
+    <div class="card w5"><h3><span class="tag">Errors</span>Final model confusion matrix</h3>
+      <div class="q">Row-normalised (%): each row is a true rating</div>
+      <div id="fm_cm" class="plot tall"></div></div>
+    <div class="card w6"><h3><span class="tag">Shift</span>Training vs test rating shares</h3>
+      <div id="fm_prior" class="plot"></div>
+      <div class="take">BBSE inverts the model's held-out confusion matrix to estimate the test distribution without labels: <b>about 20% per rating</b>. The final predictions follow it.</div></div>
+    <div class="card w6"><h3><span class="tag">Recall</span>Per-rating recall of the final model</h3>
+      <div id="fm_rec" class="plot"></div>
+      <div class="take">Ratings 1 and 5 are the easiest; 2 and 4 are mostly confused with their neighbours, which is expected for adjacent star ratings.</div></div>
+  </div>
+</section>
+</main>
+<footer>Collision anticipation &amp; Amazon review analytics</footer>
+
+<script>__PLOTLY__</script>
+<script>
+const DATA = __DATA__;
+const C = {blue:'#2a78d6', blueL:'#9ec5f4', orange:'#eb6834', aqua:'#1baf7a', violet:'#6250d6', green:'#14946a', gray:'#b9c0cb', grayL:'#e2e7ee', red:'#d03b3b', ink:'#0f172a', ink2:'#475569', grid:'#edf1f6', pos:'#2a78d6', neu:'#8a96a8', neg:'#e34948'};
+const fmt = n => Number(n).toLocaleString('en-US');
+const CFG = {displaylogo:false, responsive:true, displayModeBar:false};
+const FONT = '"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
+function L(extra){
+  const base = {font:{family:FONT, size:12, color:C.ink2}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    margin:{l:56,r:18,t:12,b:44}, hoverlabel:{bgcolor:'#0f172a', bordercolor:'#0f172a', font:{color:'#fff', size:12.5, family:FONT}},
+    xaxis:{gridcolor:C.grid, zeroline:false, linecolor:'#d5dbe4', automargin:true, ticks:''}, yaxis:{gridcolor:C.grid, zeroline:false, linecolor:'rgba(0,0,0,0)', automargin:true},
+    showlegend:false, bargap:0.32, legend:{orientation:'h', y:1.12, x:0, font:{size:12}}, transition:{duration:450, easing:'cubic-in-out'}};
+  for (const k in extra){ if (extra[k] && typeof extra[k]==='object' && !Array.isArray(extra[k]) && base[k]) base[k] = Object.assign({}, base[k], extra[k]); else base[k] = extra[k]; }
+  ['xaxis','yaxis'].forEach(a=>{ if (typeof base[a].title==='string') base[a].title = {text:base[a].title, font:{size:12, color:C.ink2}, standoff:8}; });
+  return base;
+}
+const plot = (id, tr, lay) => Plotly.react(id, tr, L(lay||{}), CFG);
+const bar = (o) => Object.assign({type:'bar', marker:{line:{width:0}}}, o);
+function seg(id, cb){ const el = document.getElementById(id); el.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; el.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); cb(b.dataset.v); }); }
+const segv = id => document.querySelector('#'+id+' button.on').dataset.v;
+
+/* KPI text from data */
+const K = DATA.kpi;
+document.querySelectorAll('[data-k=dups]').forEach(e=>e.textContent = fmt(K.dups)+' duplicate rows removed');
+document.querySelectorAll('[data-k=ent]').forEach(e=>e.textContent = fmt(K.products)+' products · '+fmt(K.users)+' reviewers');
+
+/* count-up */
+function countUp(root){
+  root.querySelectorAll('[data-n]').forEach(el=>{
+    const to = +el.dataset.n, d = +(el.dataset.d||0), s = el.dataset.s||'';
+    const tail = [...el.childNodes].filter(n=>n.nodeType===1); const t0 = performance.now(), dur = 1100;
+    const step = now => { const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,3), v = to*e;
+      el.firstChild.nodeValue = (d? v.toFixed(d) : fmt(Math.round(v))) + s + (tail.length?' ':''); if(p<1) requestAnimationFrame(step); };
+    if (el.firstChild.nodeType!==3) el.insertBefore(document.createTextNode(''), el.firstChild);
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- EDA ---------- */
+function drawRatings(){
+  const mode = segv('ratings_mode'), d = DATA.ratings, x = ['1 ★','2 ★','3 ★','4 ★','5 ★'];
+  const tr = [bar({name:'train', x, y: mode==='share'? d.share : d.count, marker:{color:[C.gray,C.gray,C.gray,C.gray,C.blue]},
+    customdata: d.count.map((c,i)=>[c, d.share[i]]), hovertemplate:'%{x}: %{customdata[0]:,} reviews (%{customdata[1]:.1f}%)<extra>train</extra>',
+    text: mode==='share'? d.share.map(v=>v.toFixed(1)+'%') : d.count.map(v=>fmt(v)), textposition:'outside', cliponaxis:false, textfont:{color:C.ink}})];
+  if (document.getElementById('ratings_test').checked && mode==='share')
+    tr.push({type:'scatter', mode:'lines+markers', name:'test (BBSE estimate)', x, y:d.bbse, line:{color:C.orange, dash:'dot', width:2.5}, marker:{size:9, color:C.orange, line:{color:'#fff',width:2}}, hovertemplate:'%{x}: ~%{y:.1f}% of test<extra>estimate</extra>'});
+  plot('ratings', tr, {showlegend: tr.length>1, yaxis:{title: mode==='share'?'% of reviews':'reviews', rangemode:'tozero'}, margin:{t:30}});
+}
+function drawWords(){
+  const s = segv('words_s'), m = segv('words_m'), d = DATA.words[s][m].slice(0,15).reverse();
+  const col = s==='positive'?C.pos : s==='neutral'?C.neu : C.neg;
+  plot('words', [bar({orientation:'h', y:d.map(x=>x[0]+' '), x:d.map(x=>x[1]), marker:{color:d.map(x=> x[0]==='warranty'? C.orange : col), opacity:0.92},
+    text:d.map(x=> m==='distinct'? x[1].toFixed(1)+'×' : ''), textposition:'outside', cliponaxis:false, textfont:{size:11, color:C.ink2},
+    hovertemplate: m==='distinct' ? '%{y}: %{x:.1f}× more frequent than in the other groups<extra></extra>' : '%{y}: %{x:,} times<extra></extra>'})],
+    {xaxis:{title: m==='distinct'?'× more frequent than in the other two groups':'occurrences'}, margin:{l:96,t:6,r:40}, bargap:0.25});
+  document.getElementById('words_take').innerHTML = m==='frequent'
+    ? `Frequent words are shared: <b>${DATA.words.shared50} of the top 50</b> positive and negative words are the same, so plain word clouds hide the difference.`
+    : `Distinctive = frequency here ÷ frequency elsewhere. In negative reviews <b>"warranty" is ${DATA.words.warranty_score}× more frequent</b>, which led to the warranty analysis.`;
+}
+function drawReviewers(){
+  const n = +segv('reviewers_n'), d = DATA.reviewers.slice(0,n).reverse();
+  plot('reviewers', [bar({orientation:'h', y:d.map(x=>x.name+' '), x:d.map(x=>x.votes), marker:{color:d.map((x,i)=> i===d.length-1? C.blue : C.blueL)},
+    customdata:d.map(x=>[x.n, x.mean]), hovertemplate:'<b>%{y}</b><br>%{x:,} helpful votes<br>%{customdata[0]} reviews · mean rating %{customdata[1]}<extra></extra>'})],
+    {xaxis:{title:'total helpful votes'}, margin:{l:110,t:6}, bargap:0.25});
+  const t = DATA.reviewers_names[0];
+  document.getElementById('reviewers_take').innerHTML = `Grouped by reviewerID: the name "${t.name}" belongs to <b>${fmt(t.ids)} accounts</b>. Top: <b>${DATA.reviewers[0].name}</b>, ${fmt(DATA.reviewers[0].votes)} votes.`;
+}
+function drawLengths(){
+  const r = segv('lengths_r'), y = segv('lengths_y'), d = DATA.lengths, ys = r==='all'? d.all : d.by[r], x = d.edges.map(e=>e+50);
+  x[x.length-1] = 5050;
+  const col = r==='all'? C.blue : ['',C.neg,'#f08a6a',C.neu,'#6da7ec',C.blue][+r];
+  plot('lengths', [bar({x, y:ys, marker:{color:col}, width:90, customdata:d.edges.map((e,i)=> i===d.edges.length-1 ? '5,000+' : fmt(e)+'–'+fmt(e+100)), hovertemplate:'%{customdata} characters<br>%{y:,} reviews<extra></extra>'})],
+    {bargap:0, xaxis:{title:'characters (last bar = 5,000 and longer)', range:[150,5150]}, yaxis:{title:'reviews', type:y, dtick: y==='log'?1:null, tickformat:',.0f'},
+     shapes:[{type:'line', x0:(d.pct[r==='all'?'all':r][0]), x1:(d.pct[r==='all'?'all':r][0]), yref:'paper', y0:0, y1:1, line:{color:C.ink, width:1.5, dash:'dot'}}],
+     annotations:[{x:d.pct[r==='all'?'all':r][0], yref:'paper', y:1, text:'median', showarrow:false, xanchor:'left', yanchor:'top', xshift:4, font:{size:11, color:C.ink}}]});
+  const p = d.pct[r==='all'?'all':r];
+  document.getElementById('lengths_take').innerHTML = r==='all'
+    ? `Median <b>${fmt(p[0])}</b> characters, 95% under <b>${fmt(p[2])}</b>, longest ${fmt(p[4])}. A long tail, hence the log scale, and a reason to keep both ends of long reviews in the models.`
+    : `${r}-star reviews: median <b>${fmt(p[0])}</b>, 95th percentile <b>${fmt(p[1])}</b> characters. Low ratings are written at greater length than 5-star reviews.`;
+}
+function drawProducts(){
+  const n = +segv('products_n'), d = DATA.products.slice(0,n).reverse();
+  const lab = d.map(x=> x.title.split(' ').slice(0,4).join(' ').slice(0,28) + ' ');
+  const cd = d.map(x=>[x.title, x.five, x.all, (x.five/x.all*100).toFixed(1), x.mean, x.brand]);
+  const ht = '<b>%{customdata[0]}</b><br>%{customdata[5]}<br>%{customdata[1]:,} five-star of %{customdata[2]:,} reviews (%{customdata[3]}%)<br>mean rating %{customdata[4]}<extra></extra>';
+  plot('products', [bar({orientation:'h', y:lab, x:d.map(x=>x.all), marker:{color:C.grayL}, customdata:cd, hovertemplate:ht}),
+    bar({orientation:'h', y:lab, x:d.map(x=>x.five), marker:{color:cd.map(c=> +c[3] < 70 ? C.orange : C.blue)}, customdata:cd, text:cd.map(c=>c[3]+'%'), textposition:'outside', textfont:{size:11, color:C.ink2}, cliponaxis:false, hovertemplate:ht})],
+    {barmode:'overlay', xaxis:{title:'reviews'}, margin:{l:180,t:6,r:30}, yaxis:{tickfont:{size:11}}, bargap:0.25});
+  const top = DATA.products[0];
+  document.getElementById('products_take').innerHTML = `<b>${top.title.split(' ').slice(0,3).join(' ')}</b> leads with ${fmt(top.five)} five-star reviews. Orange = under 70% five-star: popular is not always best.`;
+}
+function drawBrands(){
+  const n = +segv('brands_n'), d = DATA.brands.slice(0,n).sort((a,b)=>a.mean-b.mean);
+  plot('brands', [bar({orientation:'h', y:d.map(x=>x.brand+' '), x:d.map(x=>x.mean), marker:{color:d.map(x=> x.mean>=4.02? C.blue : C.gray)},
+    customdata:d.map(x=>[x.n, x.five, x.neg]), text:d.map(x=>x.mean.toFixed(2)), textposition:'outside', cliponaxis:false, textfont:{size:11, color:C.ink},
+    hovertemplate:'<b>%{y}</b><br>mean %{x:.3f}<br>%{customdata[0]:,} reviews · %{customdata[1]}% five-star · %{customdata[2]}% 1–2 star<extra></extra>'})],
+    {xaxis:{title:'mean rating', range:[3.4,4.45]}, margin:{l:110,t:16}, bargap:0.25,
+     shapes:[{type:'line', x0:4.02, x1:4.02, yref:'paper', y0:0, y1:1, line:{color:C.red, dash:'dash', width:1.5}}],
+     annotations:[{x:4.02, yref:'paper', y:1.0, text:'all reviews 4.02', showarrow:false, xanchor:'right', yanchor:'bottom', xshift:-4, font:{color:C.red, size:11}}]});
+}
+function drawExtras(){
+  const v = segv('extras_v'), e = DATA.extras, x = ['1 ★','2 ★','3 ★','4 ★','5 ★'], t = document.getElementById('extras_take');
+  if (v==='votes'){
+    plot('extras', [bar({x, y:e.vote_mean, marker:{color:[C.neg,C.gray,C.gray,C.gray,C.gray]}, customdata:e.vote_share, text:e.vote_mean.map(v=>v.toFixed(2)), textposition:'outside', cliponaxis:false, textfont:{color:C.ink},
+      hovertemplate:'%{x}: %{y:.2f} helpful votes per review<br>%{customdata}% got at least one vote<extra></extra>'})], {yaxis:{title:'mean helpful votes per review', range:[0,2.7]}, bargap:0.45});
+    t.innerHTML = '<b>1-star reviews collect the most helpful votes</b> (2.28 per review; 33% receive at least one). Readers value warnings about bad products.';
+  } else if (v==='month'){
+    plot('extras', [{type:'scatter', mode:'lines', x:e.month.m, y:e.month.mean, line:{color:C.blue, width:3, shape:'spline'}, fill:'tozeroy', fillcolor:'rgba(42,120,214,.08)', customdata:e.month.m.map((m,i)=>[e.month.n[i], e.month.neg[i]]),
+      hovertemplate:'%{x}<br>mean rating %{y:.2f}<br>%{customdata[0]:,} reviews · %{customdata[1]}% 1–2 star<extra></extra>'}], {xaxis:{title:'month (months with 1,000+ reviews)'}, yaxis:{title:'mean rating', range:[3.7,4.2]}});
+    t.innerHTML = 'Mean rating drifts down: <b>4.06 (2016) → 3.98 (2017) → 3.94 (2018)</b>, while 1–2 star reviews rise from 15.5% to 19.0%.';
+  } else if (v==='ver'){
+    plot('extras', [bar({name:'verified purchase ('+fmt(e.ver.n_ver)+')', x, y:e.ver.verified, marker:{color:C.blue}, hovertemplate:'verified · %{x}: %{y}%<extra></extra>'}),
+      bar({name:'not verified ('+fmt(e.ver.n_not)+')', x, y:e.ver.not, marker:{color:C.gray}, hovertemplate:'not verified · %{x}: %{y}%<extra></extra>'})],
+      {showlegend:true, yaxis:{title:'% of reviews in the group'}, margin:{t:30}});
+    t.innerHTML = '86% of reviews are verified purchases, rating slightly higher (4.03 vs 3.95). Unverified reviews have more 1-star ratings (11.5% vs 9.6%).';
+  } else {
+    const s = e.summary.slice(0,12).reverse();
+    plot('extras', [bar({orientation:'h', y:s.map(x=>'"'+x.s+'" '), x:s.map(x=>x.n), marker:{color:s.map(x=> x.s==='five stars'? C.orange : C.blueL)}, customdata:s.map(x=>x.mean),
+      text:s.map(x=>'★ '+x.mean), textposition:'outside', cliponaxis:false, textfont:{size:11, color:C.ink2}, hovertemplate:'%{y}: %{x:,} reviews, mean rating %{customdata}<extra></extra>'})], {xaxis:{title:'reviews with exactly this summary'}, margin:{l:130,t:6,r:50}, bargap:0.22});
+    t.innerHTML = 'The most common summaries are short and positive. Even <b>"five stars" averages only 4.38</b>: some summaries do not match the rating.';
+  }
+}
+
+/* ---------- WARRANTY ---------- */
+function war(){
+  plot('w_steps', [bar({x:['exact words','+ synonyms & typos<br>− "guarantee" as verb','+ "rma" (final)'], y:[17238,17257,18637],
+    marker:{color:['#c3cad5','#86b6ef','#1c5cab']}, text:['17,238','17,257','18,637'], textposition:'outside', cliponaxis:false, textfont:{size:14, color:C.ink},
+    customdata:['mean rating 3.17','+900 added · −881 removed · mean 3.14','+1,380 added · mean 3.08'], hovertemplate:'%{y:,} reviews<br>%{customdata}<extra></extra>'})],
+    {yaxis:{title:'warranty reviews', range:[0,21500]}, margin:{t:20}, bargap:0.4,
+     annotations:[{x:1, y:9000, text:'+900 / −881', showarrow:false, font:{color:'#fff', size:13}}, {x:2, y:9000, text:'+1,380', showarrow:false, font:{color:'#fff', size:13}}]});
+  const sel = document.getElementById('w_brand'), bc = {};
+  DATA.warranty.products.forEach(p=>{ if(p[1] && p[1]!=='nan') bc[p[1]] = (bc[p[1]]||0)+p[3]; });
+  Object.entries(bc).filter(x=>x[1]>=20).sort((a,b)=>b[1]-a[1]).forEach(([b])=>{ const o=document.createElement('option'); o.value=o.textContent=b; sel.appendChild(o); });
+  wUpdate();
+  const b = DATA.warranty.brands.slice(0,14).sort((a,b)=>(b[2]-b[4])-(a[2]-a[4]));
+  plot('w_br', [
+    {type:'scatter', mode:'lines', x:b.flatMap(r=>[r[4],r[2],null]), y:b.flatMap(r=>[r[0]+' ',r[0]+' ',null]), line:{color:'#f3c5b1', width:5}, hoverinfo:'skip'},
+    {type:'scatter', mode:'markers', x:b.map(r=>r[4]), y:b.map(r=>r[0]+' '), marker:{color:'#a8a6a0', size:12, line:{color:'#fff',width:2}}, customdata:b.map(r=>r[3]), hovertemplate:'%{y}: all reviews %{x:.2f} (%{customdata:,})<extra></extra>'},
+    {type:'scatter', mode:'markers', x:b.map(r=>r[2]), y:b.map(r=>r[0]+' '), marker:{color:C.orange, size:12, line:{color:'#fff',width:2}}, customdata:b.map(r=>[r[1], (r[2]-r[4]).toFixed(2)]), hovertemplate:'%{y}: warranty reviews %{x:.2f} (%{customdata[0]:,})<br>gap %{customdata[1]}<extra></extra>'}],
+    {xaxis:{title:'mean rating', range:[1.6,4.6]}, margin:{l:110,t:6}});
+}
+function wUpdate(){
+  const mn = +document.getElementById('w_min').value, br = document.getElementById('w_brand').value, q = document.getElementById('w_q').value.trim().toLowerCase();
+  document.getElementById('w_min_v').textContent = mn;
+  const d = DATA.warranty.products.filter(p => p[3]>=mn && (!br || p[1]===br) && (!q || p[2].toLowerCase().includes(q)));
+  const below = d.filter(p=>p[7]<0).length, gap = d.length ? d.reduce((s,p)=>s+p[7],0)/d.length : 0;
+  document.getElementById('w_live').innerHTML = `<span><b>${fmt(d.length)}</b>products</span><span><b>${d.length? (below/d.length*100).toFixed(1):0}%</b>below the line</span><span><b>${gap.toFixed(2)}</b>mean gap</span><span><b>${fmt(d.reduce((s,p)=>s+p[3],0))}</b>warranty reviews</span>`;
+  plot('w_sc', [
+    {type:'scatter', mode:'lines', x:[1,5], y:[1,5], line:{color:C.red, dash:'dash', width:1.6}, hoverinfo:'skip'},
+    {type:'scatter', mode:'markers', x:d.map(p=>p[6]), y:d.map(p=>p[4]),
+     marker:{size:d.map(p=>Math.min(7+Math.sqrt(p[3])*2.4, 34)), color:d.map(p=>p[7]), cmin:-2.5, cmax:2.5, colorscale:[[0,'#b42318'],[0.35,'#f08a6a'],[0.5,'#d5dbe4'],[0.65,'#86b6ef'],[1,'#1c5cab']], opacity:0.72, line:{color:'#fff', width:1},
+       showscale:true, colorbar:{title:{text:'gap', side:'right'}, thickness:10, len:0.7, outlinewidth:0, tickfont:{size:10}}},
+     customdata:d.map(p=>[p[2], p[1]==='nan'?'':p[1], p[3], p[5], p[7]]),
+     hovertemplate:'<b>%{customdata[0]}</b><br>%{customdata[1]}<br>warranty: %{y:.2f} (%{customdata[2]} reviews)<br>overall: %{x:.2f} (%{customdata[3]:,} reviews)<br>gap %{customdata[4]:.2f}<extra></extra>'}],
+    {xaxis:{title:'mean rating of the product (all reviews)', range:[0.9,5.1]}, yaxis:{title:'mean rating of its warranty reviews', range:[0.9,5.1]}, transition:{duration:0},
+     annotations:[{x:1.1, y:4.9, xanchor:'left', showarrow:false, text:'▲ warranty reviews happier', font:{size:11.5, color:'#1c5cab'}},
+                  {x:4.95, y:1.1, xanchor:'right', showarrow:false, text:'▼ warranty reviews worse', font:{size:11.5, color:'#b42318'}}]});
+  const w = d.slice().sort((a,b)=>a[7]-b[7]).slice(0,8);
+  document.getElementById('w_tab').innerHTML = '<table><tr><th>Product</th><th>Brand</th><th class="n">Warranty</th><th class="n">Overall</th><th class="n">Gap</th></tr>' +
+    w.map(p=>`<tr><td>${p[2].slice(0,64)}</td><td>${p[1]==='nan'?'':p[1]}</td><td class="n">${p[4].toFixed(2)} <span style="color:#8a96a8">(${p[3]})</span></td><td class="n">${p[6].toFixed(2)} <span style="color:#8a96a8">(${fmt(p[5])})</span></td><td class="n"><span class="badge b-neg">${p[7].toFixed(2)}</span></td></tr>`).join('') + '</table>' +
+    (w.length? '' : '<p class="note">No products match the filter.</p>');
+}
+['w_min','w_brand','w_q'].forEach(id=>document.getElementById(id).addEventListener('input', wUpdate));
+
+/* ---------- OVERVIEW / DASHCAM / MODEL ---------- */
+const RM = DATA.model, DC = DATA.dashcam;
+const FINAL = RM.results[RM.results.length - 1].balanced_acc_corrected * 100;
+document.getElementById('ov_p2acc').firstChild.nodeValue = FINAL.toFixed(1) + '% ';
+function ov(){
+  const b = document.getElementById('ov_p1');
+  b.innerHTML = DC ? `<div>${DC.test['test-private'].mAP.toFixed(3)}<span>private test mAP</span></div><div>${DC.test['test-public'].mAP.toFixed(3)}<span>public test mAP</span></div><div>1,500<span>training videos</span></div>`
+                   : `<div>1,500<span>labelled videos</span></div><div>3<span>warning horizons</span></div>`;
+}
+function drawDashcam(){
+  if (!DC) return;
+  const t = DC.test, H = ['0.5','1.0','1.5'];
+  document.getElementById('dashcam_kpis').innerHTML = [
+    ['Private test mAP', t['test-private'].mAP.toFixed(3), 'final leaderboard half'],
+    ['Public test mAP', t['test-public'].mAP.toFixed(3), 'public leaderboard half'],
+    ['AP at 0.5 s', t.all['AP@0.5s'].toFixed(3), 'whole test set'],
+    ['AP at 1.5 s', t.all['AP@1.5s'].toFixed(3), 'earliest warning']].map(k=>`<div class="kpi" style="--kc:#eb6834"><div class="v">${k[1]}</div><div class="l">${k[0]}</div><div class="s">${k[2]}</div></div>`).join('');
+  const tr = ['test-public','test-private'].map((s,i)=>bar({name:s, x:H.map(h=>h+' s'), y:H.map(h=>t[s]['AP@'+h+'s']), marker:{color:i?C.orange:'#f5b08f'},
+    text:H.map(h=>t[s]['AP@'+h+'s'].toFixed(3)), textposition:'outside', cliponaxis:false, textfont:{color:C.ink}, hovertemplate:s+' · %{x}: AP %{y:.3f}<extra></extra>'}));
+  plot('dashcam_ap', tr, {showlegend:true, yaxis:{title:'average precision', range:[0,1.08]}, xaxis:{title:'time before the event'}, margin:{t:30}});
+  const h = DC.history.filter(r=>r.mAP!==undefined);
+  plot('dashcam_ep', [{type:'scatter', mode:'lines+markers', x:h.map(r=>r.epoch), y:h.map(r=>r.mAP), line:{color:C.orange, width:3, shape:'spline'}, marker:{size:8, color:C.orange, line:{color:'#fff',width:2}}, hovertemplate:'epoch %{x}: val mAP %{y:.3f}<extra></extra>'}],
+    {xaxis:{title:'epoch', dtick:1}, yaxis:{title:'validation mAP'}});
+  document.getElementById('dashcam_take').innerHTML = `Earlier warnings are harder: AP falls from <b>${t.all['AP@0.5s'].toFixed(3)}</b> at 0.5 s to <b>${t.all['AP@1.5s'].toFixed(3)}</b> at 1.5 s.`;
+}
+function fm(){
+  const r = RM.results, last = r[r.length-1], dk = r.find(x=>x.model==='deberta_large') || r.find(x=>x.model==='deberta'), dkn = dk.model==='deberta_large' ? 'DeBERTa-v3-large' : 'DeBERTa-v3-base';
+  document.getElementById('fm_kpis').innerHTML = [
+    [FINAL.toFixed(1)+'%', 'expected test accuracy', 'balanced accuracy, held-out, final pipeline', '#14946a'],
+    [(dk.accuracy_natural*100).toFixed(1)+'%', dkn + ' accuracy, natural mix', '55% five-star, like the training data', '#6250d6'],
+    ['~20%', 'majority-class baseline', 'on a balanced test set (55% on natural data)', '#b9c0cb'],
+    [fmt(RM.duplicates_overridden), 'test labels from duplicates', 'identical text already labelled', '#eb6834']]
+    .map(k=>`<div class="kpi" style="--kc:${k[3]}"><div class="v">${k[0]}</div><div class="l">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
+  const LBL = {deberta_large:'DeBERTa-v3-large', deberta:'DeBERTa-v3-base', roberta:'RoBERTa-base', tfidf:'TF-IDF + logistic regression', 'stack: text models':'Stack: text models', 'stack: text + history + metadata':'Stack: + history + metadata', 'final (+ duplicate lookup)':'Final: + duplicate lookup'};
+  const nm = r.map(x=>LBL[x.model]||x.model).reverse(), raw = r.map(x=>x.balanced_acc_raw==null||isNaN(x.balanced_acc_raw)?null:x.balanced_acc_raw*100).reverse(), cor = r.map(x=>x.balanced_acc_corrected*100).reverse();
+  plot('fm_res', [bar({orientation:'h', name:'argmax', y:nm, x:raw, marker:{color:'#c3cad5'}, hovertemplate:'%{y}<br>argmax: %{x:.2f}%<extra></extra>'}),
+    bar({orientation:'h', name:'corrected', y:nm, x:cor, marker:{color:nm.map((n,i)=> i===0? C.green : '#5bbf96')}, text:cor.map(v=>v.toFixed(1)+'%'), textposition:'outside', cliponaxis:false, textfont:{color:C.ink}, hovertemplate:'%{y}<br>corrected: %{x:.2f}%<extra></extra>'})],
+    {barmode:'group', xaxis:{title:'balanced accuracy (%)', range:[0,92]}, margin:{l:210,t:6,r:40}, bargap:0.25});
+  const cm = RM.confusion_matrix_pct, x = ['1','2','3','4','5'];
+  plot('fm_cm', [{type:'heatmap', z:cm, x, y:x, colorscale:[[0,'#f3fbf7'],[0.25,'#bfe8d4'],[0.6,'#3fb183'],[1,'#0b5e3e']], zmin:0, zmax:100, showscale:false,
+    text:cm.map(r=>r.map(v=>v.toFixed(0))), texttemplate:'%{text}', textfont:{size:13}, hovertemplate:'actual %{y} → predicted %{x}: %{z:.1f}%<extra></extra>', xgap:3, ygap:3}],
+    {xaxis:{title:'predicted', type:'category', gridcolor:'rgba(0,0,0,0)'}, yaxis:{title:'actual', type:'category', autorange:'reversed', gridcolor:'rgba(0,0,0,0)'}, margin:{t:6,l:50}});
+  const xs = ['1 ★','2 ★','3 ★','4 ★','5 ★'];
+  plot('fm_prior', [bar({name:'train', x:xs, y:RM.train_prior.map(v=>v*100), marker:{color:'#c3cad5'}, hovertemplate:'train · %{x}: %{y:.1f}%<extra></extra>'}),
+    bar({name:'test (BBSE estimate)', x:xs, y:RM.bbse_test_prior.map(v=>v*100), marker:{color:C.orange}, hovertemplate:'test estimate · %{x}: %{y:.1f}%<extra></extra>'}),
+    bar({name:'our predictions', x:xs, y:RM.test_prediction_share.map(v=>v*100), marker:{color:C.green}, hovertemplate:'predictions · %{x}: %{y:.1f}%<extra></extra>'})],
+    {showlegend:true, yaxis:{title:'% of reviews'}, margin:{t:30}, bargap:0.25, bargroupgap:0.06});
+  const rec = cm.map((r,i)=>r[i]);
+  plot('fm_rec', [bar({x:xs, y:rec, marker:{color:rec.map(v=> v>=70? C.green : '#5bbf96')}, text:rec.map(v=>v.toFixed(1)+'%'), textposition:'outside', cliponaxis:false, textfont:{color:C.ink}, hovertemplate:'%{x}: recall %{y:.1f}%<extra></extra>'})],
+    {yaxis:{title:'recall (%)', range:[0,105]}, bargap:0.45, margin:{t:16}});
+}
+seg('ratings_mode', drawRatings); document.getElementById('ratings_test').addEventListener('change', drawRatings);
+seg('words_s', drawWords); seg('words_m', drawWords); seg('reviewers_n', drawReviewers); seg('lengths_y', drawLengths); seg('lengths_r', drawLengths); seg('products_n', drawProducts); seg('brands_n', drawBrands); seg('extras_v', drawExtras);
+
+/* ---------- tabs ---------- */
+const TABS = [
+  {id:'ov', nm:'Overview', sub:'both projects', c:'#9ec5f4', fn:ov},
+  ...(DC ? [{id:'dashcam', nm:'Dashcam · Collision', sub:'video model', c:'#eb6834', fn:drawDashcam}] : []),
+  {id:'eda', nm:'Reviews · Exploration', sub:'ratings, words, brands', c:'#2a78d6', fn:()=>{drawRatings();drawWords();drawReviewers();drawLengths();drawProducts();drawBrands();drawExtras();}},
+  {id:'war', nm:'Reviews · Warranty', sub:'aspect ratings', c:'#5598e7', fn:war},
+  {id:'fm', nm:'Reviews · Rating model', sub:'1–5 prediction', c:'#1baf7a', fn:fm}];
+if (!DC) document.getElementById('dashcam').remove();
+const nav = document.getElementById('nav');
+TABS.forEach(t=>{ const b = document.createElement('button'); b.className='seg-t'; b.dataset.t=t.id; b.style.flex='1 1 0'; b.style.setProperty('--c', t.c);
+  b.innerHTML = `<span class="nm">${t.nm}</span><span class="mn">${t.sub}</span>`; nav.appendChild(b); });
+const done = {};
+const hdr = document.querySelector('header');
+function show(id){
+  document.querySelectorAll('.seg-t').forEach(b=>b.classList.toggle('on', b.dataset.t===id));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on', s.id===id));
+  const t = TABS.find(x=>x.id===id), sec = document.getElementById(id);
+  if (!done[id]) { t.fn(); done[id]=true; countUp(sec); }
+  sec.querySelectorAll('.js-plotly-plot').forEach(p=>Plotly.Plots.resize(p));
+  if (scrollY > hdr.offsetHeight) scrollTo({top:0, behavior:'smooth'});
+  try { history.replaceState(null,'','#'+id); } catch(e){}
+}
+nav.addEventListener('click', e=>{ const b=e.target.closest('.seg-t'); if(b) show(b.dataset.t); });
+const stick = () => { hdr.style.top = -(hdr.offsetHeight - nav.offsetHeight) + 'px'; }; stick(); addEventListener('resize', stick);
+const h0 = (location.hash||'').slice(1); show(TABS.some(t=>t.id===h0) ? h0 : 'ov');
+document.addEventListener('keydown', e=>{ if (e.target.matches('input,select')) return; const i = TABS.findIndex(t=>document.getElementById(t.id).classList.contains('on'));
+  if (e.key==='ArrowRight' && i<TABS.length-1) show(TABS[i+1].id); if (e.key==='ArrowLeft' && i>0) show(TABS[i-1].id); });
+
+</script>
+</body>
+</html>
