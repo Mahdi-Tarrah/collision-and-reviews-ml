@@ -1,0 +1,119 @@
+{
+ "base_models": [
+  "deberta_large",
+  "deberta",
+  "roberta",
+  "tfidf"
+ ],
+ "stacker_rounds": 616,
+ "class_weights": [
+  0.2123,
+  0.3428,
+  0.2651,
+  0.1375,
+  0.0423
+ ],
+ "bbse_test_prior": [
+  0.2024,
+  0.1958,
+  0.2025,
+  0.2007,
+  0.1987
+ ],
+ "test_prediction_share": [
+  0.1922,
+  0.1962,
+  0.2124,
+  0.2024,
+  0.1968
+ ],
+ "duplicates_overridden": 1265,
+ "train_prior": [
+  0.099,
+  0.0678,
+  0.0969,
+  0.1868,
+  0.5496
+ ],
+ "confusion_matrix_pct": [
+  [
+   77.6,
+   19.3,
+   2.8,
+   0.3,
+   0.1
+  ],
+  [
+   19.4,
+   62.0,
+   17.8,
+   0.7,
+   0.1
+  ],
+  [
+   2.9,
+   17.7,
+   66.3,
+   12.5,
+   0.5
+  ],
+  [
+   0.3,
+   0.9,
+   12.5,
+   72.0,
+   14.2
+  ],
+  [
+   0.2,
+   0.1,
+   0.7,
+   11.7,
+   87.3
+  ]
+ ],
+ "results": [
+  {
+   "model": "deberta_large",
+   "accuracy_natural": 0.7763,
+   "balanced_acc_raw": 0.6991,
+   "balanced_acc_corrected": 0.7007
+  },
+  {
+   "model": "deberta",
+   "accuracy_natural": 0.7713,
+   "balanced_acc_raw": 0.696,
+   "balanced_acc_corrected": 0.6989
+  },
+  {
+   "model": "roberta",
+   "accuracy_natural": 0.7665,
+   "balanced_acc_raw": 0.6919,
+   "balanced_acc_corrected": 0.6929
+  },
+  {
+   "model": "tfidf",
+   "accuracy_natural": 0.7328,
+   "balanced_acc_raw": 0.5739,
+   "balanced_acc_corrected": 0.6093
+  },
+  {
+   "model": "stack: text models",
+   "accuracy_natural": 0.8002,
+   "balanced_acc_raw": 0.6865,
+   "balanced_acc_corrected": 0.7057
+  },
+  {
+   "model": "stack: text + history + metadata",
+   "accuracy_natural": 0.8204,
+   "balanced_acc_raw": 0.7147,
+   "balanced_acc_corrected": 0.7303
+  },
+  {
+   "model": "final (+ duplicate lookup)",
+   "accuracy_natural": NaN,
+   "balanced_acc_raw": NaN,
+   "balanced_acc_corrected": 0.7305
+  }
+ ]
+}
