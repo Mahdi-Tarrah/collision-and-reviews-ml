@@ -198,11 +198,11 @@ def main():
                 items.append((f, len(f) - shift, r.label, np.nan, r.id))
         s = score(model, items)
         te["score"] = s.reshape(-1, 2).mean(1)
-        te[["id", "score"]].rename(columns={"score": "target"}).to_csv(OUT / "kaggle_submission.csv", index=False)
+        te[["id", "score"]].to_csv(OUT / "kaggle_submission.csv", index=False)
         res = {split: competition_map(te[te["split"] == split]) for split in ("test-public", "test-private")}
         res["all"] = competition_map(te)
         json.dump(res, open(OUT / "test_scores.json", "w"), indent=1)
-        te.to_csv(OUT / "test_predictions.csv", index=False)
+        te.drop(columns="path").to_csv(OUT / "test_predictions.csv", index=False)
         torch.save(model.state_dict(), run / "model.pt")
         log(f"test: {json.dumps(res)}")
 

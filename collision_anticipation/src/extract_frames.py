@@ -2,7 +2,7 @@
 
 Training only needs the seconds that can end a clip: the last 7 s before the event for positive
 videos, and three 7-second windows spread over each negative video. Test videos keep their last
-7 s, which is where every test clip ends. The cache is ~3 GB instead of ~150 GB of raw frames.
+7 s, which is where every test clip ends. The cache is ~6 GB instead of ~150 GB of raw frames.
 """
 from __future__ import annotations
 

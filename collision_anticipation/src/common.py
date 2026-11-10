@@ -42,19 +42,32 @@ def test_meta() -> pd.DataFrame:
     df = pd.DataFrame(rows)
     tta = DATA / "time_to_accident_test_map.csv"
     if tta.exists():
-        m = pd.read_csv(tta, dtype={"id": str})
-        m["id"] = m["id"].astype(str).str.zfill(5)
-        df = df.merge(m, on="id", how="left")
+        m = pd.read_csv(tta, dtype=str)
+        if "id" not in m.columns:
+            # current release: one column per warning horizon, each listing the positive test ids
+            m = m.melt(var_name="time_to_accident", value_name="id").dropna()
+            m["time_to_accident"] = m["time_to_accident"].astype(float)
+        else:
+            m["time_to_accident"] = m["time_to_accident"].astype(float)
+        m["id"] = m["id"].str.zfill(5)
+        df = df.merge(m[["id", "time_to_accident"]], on="id", how="left")
     return df
 
 
 def competition_map(df: pd.DataFrame, score_col: str = "score") -> dict:
-    """mAP over warning horizons: AP of (positives clipped at horizon h + all negatives), averaged over h."""
+    """mAP over warning horizons, averaged over h.
+
+    The current test release assigns every clip (positive and negative) to one horizon group, and the official
+    metric scores each group on its own. Validation clips have no group for negatives, so there each horizon's
+    positives are scored against all negatives.
+    """
     out = {}
     neg = df[df["label"] == 0]
+    grouped = neg["time_to_accident"].notna().any()  # current release assigns negatives to horizons too
     for h in HORIZONS:
-        pos = df[(df["label"] == 1) & np.isclose(df["time_to_accident"], h)]
-        sub = pd.concat([pos, neg])
+        in_h = np.isclose(df["time_to_accident"], h)
+        pos = df[(df["label"] == 1) & in_h]
+        sub = df[in_h] if grouped else pd.concat([pos, neg])
         out[f"AP@{h}s"] = average_precision_score(sub["label"], sub[score_col]) if len(pos) else float("nan")
     out["mAP"] = float(np.nanmean([out[f"AP@{h}s"] for h in HORIZONS]))
     return out
