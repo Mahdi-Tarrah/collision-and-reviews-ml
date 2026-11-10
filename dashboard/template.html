@@ -177,7 +177,7 @@ footer{color:var(--ink3);font-size:12px;text-align:center;padding:4px 0 28px}
   <div class="kpis" id="dashcam_kpis"></div>
   <div class="grid">
     <div class="card w7"><h3><span class="tag">Result</span>Average precision by warning horizon</h3>
-      <div class="q">Official test set (public and private halves), positives at each horizon against all negatives</div>
+      <div class="q">Official test set (public and private halves), each horizon scored on its own group of positive and negative clips, as in the official metric</div>
       <div id="dashcam_ap" class="plot"></div><div class="take" id="dashcam_take"></div></div>
     <div class="card w5"><h3><span class="tag">Training</span>Validation mAP per epoch</h3>
       <div class="q">80/20 split by video; validation clips mimic the test horizons</div>
@@ -524,7 +524,8 @@ function drawDashcam(){
   const h = DC.history.filter(r=>r.mAP!==undefined);
   plot('dashcam_ep', [{type:'scatter', mode:'lines+markers', x:h.map(r=>r.epoch), y:h.map(r=>r.mAP), line:{color:C.orange, width:3, shape:'spline'}, marker:{size:8, color:C.orange, line:{color:'#fff',width:2}}, hovertemplate:'epoch %{x}: val mAP %{y:.3f}<extra></extra>'}],
     {xaxis:{title:'epoch', dtick:1}, yaxis:{title:'validation mAP'}});
-  document.getElementById('dashcam_take').innerHTML = `Earlier warnings are harder: AP falls from <b>${t.all['AP@0.5s'].toFixed(3)}</b> at 0.5 s to <b>${t.all['AP@1.5s'].toFixed(3)}</b> at 1.5 s.`;
+  const ref = DC.reference ? ` For reference, the sample submission shipped with the dataset scores <b>${DC.reference['test-private'].mAP.toFixed(3)}</b> private / <b>${DC.reference['test-public'].mAP.toFixed(3)}</b> public, so this single model is not yet ahead of it.` : '';
+  document.getElementById('dashcam_take').innerHTML = `Earlier warnings are harder: AP falls from <b>${t.all['AP@0.5s'].toFixed(3)}</b> at 0.5 s to <b>${t.all['AP@1.5s'].toFixed(3)}</b> at 1.5 s.` + ref;
 }
 function fm(){
   const r = RM.results, last = r[r.length-1], dk = r.find(x=>x.model==='deberta_large') || r.find(x=>x.model==='deberta'), dkn = dk.model==='deberta_large' ? 'DeBERTa-v3-large' : 'DeBERTa-v3-base';

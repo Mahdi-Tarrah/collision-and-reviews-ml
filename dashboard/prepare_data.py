@@ -137,6 +137,8 @@ out["model"] = cfg
 dash = ROOT / "collision_anticipation" / "results"
 if (dash / "test_scores.json").exists():
     out["dashcam"] = {"test": json.load(open(dash / "test_scores.json")), "history": json.load(open(dash / "history_val.json"))}
+    if (dash / "reference_scores.json").exists():
+        out["dashcam"]["reference"] = json.load(open(dash / "reference_scores.json"))
 else:
     out["dashcam"] = None
 

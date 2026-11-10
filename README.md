@@ -28,7 +28,7 @@ Two applied machine-learning projects built around one question: **how much does
 | **Review analytics · exploration** | Understand 830k reviews: ratings, language, reviewers, length, products and brands | [01_exploration.ipynb](review_analytics/notebooks/01_exploration.ipynb) |
 | **Review analytics · warranty** | Find warranty-related reviews (synonyms, typos, context rules) and rate each product's warranty | 18,637 reviews · **98% precision** · ~66% recall · warranty reviews rate products **0.83★ lower** |
 | **Review analytics · rating model** | Predict the 1–5 star rating of a review | **73.1%** expected accuracy on the balanced test set, **82.0%** on the natural mix |
-| **Dashcam collision anticipation** | Predict a collision 0.5 / 1.0 / 1.5 s before it happens | Pipeline implemented (MViT-V2-S), results coming soon; see [Dashcam collision anticipation](#dashcam-collision-anticipation) |
+| **Dashcam collision anticipation** | Predict a collision 0.5 / 1.0 / 1.5 s before it happens | **0.852** private / **0.801** public test mAP with one fine-tuned MViT-V2-S; see [Dashcam collision anticipation](#dashcam-collision-anticipation) |
 
 All rating-model numbers are measured on **100,000 held-out reviews that no base model saw during training**.
 
@@ -38,14 +38,13 @@ All rating-model numbers are measured on **100,000 held-out reviews that no base
 <img src="assets/dashboard.gif" alt="Tour of the interactive dashboard" width="100%">
 </div>
 
-[`dashboard/dashboard.html`](dashboard/dashboard.html) is a single file that works offline (download it and open it in a browser). It has four tabs:
+[`dashboard/dashboard.html`](dashboard/dashboard.html) is a single file that works offline (download it and open it in a browser). It has five tabs:
 
 * **Overview:** both projects at a glance.
+* **Dashcam:** test AP per warning horizon on the public and private halves, and validation mAP per epoch.
 * **Exploration:** switchable charts for ratings, words, reviewers, length, products, brands and trends.
 * **Warranty:** a product explorer with a minimum-review slider, a brand filter and title search, plus a live gap table.
 * **Rating model:** the pipeline, every stage's score, the confusion matrix and per-rating recall.
-
-A dashcam tab appears automatically once the video model has been scored.
 
 ---
 
@@ -170,8 +169,6 @@ Predictions for the 20,000 unlabelled reviews: [`test_predictions.csv`](review_a
 
 ## Dashcam collision anticipation
 
-![status](https://img.shields.io/badge/status-in%20progress-orange)
-
 The data is the [Nexar Collision Prediction](https://huggingface.co/datasets/nexar-ai/nexar_collision_prediction) dataset:
 
 * 1,500 training videos (750 collision or near-miss, 750 normal driving), each about 40 s at 30 fps, with event and alert times;
@@ -181,11 +178,24 @@ The metric is the Kaggle challenge's: mean average precision over the three hori
 
 | Step | Implementation |
 |---|---|
-| Frame cache | [`extract_frames.py`](collision_anticipation/src/extract_frames.py) decodes each video once to JPEG frames at 10 fps and 224 px. It keeps the last 7 s before the event for positives and three 7 s windows for negatives (~3 GB instead of ~150 GB) |
+| Frame cache | [`extract_frames.py`](collision_anticipation/src/extract_frames.py) decodes each video once to JPEG frames at 10 fps and 224 px. It keeps the last 7 s before the event for positives and three 7 s windows for negatives (~6 GB instead of ~150 GB) |
 | Clips | 16 frames at 5 fps (3.2 s). Positive clips end a random 0.25–2.0 s before the event. Crop, flip and brightness jitter are applied identically to every frame |
 | Model | [`train.py`](collision_anticipation/src/train.py): Kinetics-400 MViT-V2-S, fully fine-tuned, bf16, one-cycle LR, with the same GPU guard and resume logic |
 | Validation | 80/20 split **by video**. Validation clips end at exactly 0.5 / 1.0 / 1.5 s and are scored with the challenge metric ([`common.py`](collision_anticipation/src/common.py)) |
 | Test | 2 clip ends × horizontal flip, scored separately on the public and private halves |
+
+### Results
+
+The number of epochs was chosen on the validation split: validation mAP rose from 0.584 after epoch 1 to 0.771 by epoch 5 and then stayed flat, ending at 0.779 at epoch 12, so the final model was trained for 12 epochs on all 1,500 videos.
+
+| Official test set | AP @ 0.5 s | AP @ 1.0 s | AP @ 1.5 s | **mAP** |
+|---|---:|---:|---:|---:|
+| Public half (667 videos) | 0.831 | 0.802 | 0.771 | **0.801** |
+| Private half (677 videos) | 0.892 | 0.848 | 0.816 | **0.852** |
+| Whole test set | 0.858 | 0.825 | 0.791 | **0.825** |
+| *Sample submission shipped with the dataset* | | | | *0.841 public · 0.862 private* |
+
+The scores are reproduced exactly by the dataset's own `evaluate_submission.py` on [`kaggle_submission.csv`](collision_anticipation/results/kaggle_submission.csv). Earlier warnings are harder: AP drops by about 0.07 from 0.5 s to 1.5 s. A single fine-tuned clip model is still behind the sample submission that ships with the dataset, so this part has room to improve (longer clips, more than one clip per video, ensembling).
 
 ---
 
